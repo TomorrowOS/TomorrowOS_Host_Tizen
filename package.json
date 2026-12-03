@@ -1,0 +1,9 @@
+{
+  "name": "tomorrowos-host-tizen",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node cli/build.js --platform tizen --sign Samsung"
+  }
+}
