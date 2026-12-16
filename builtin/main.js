@@ -3005,7 +3005,7 @@ function buildDeviceHandshake() {
 
   return {
     platform: "tizen",
-    playerVersion: "1.0.0",
+    playerVersion: "1.1.1",
     deviceName: model || "Samsung Display",
     system: "Tizen",
     serialNumber,
@@ -3550,7 +3550,7 @@ function getHiddenDeviceMenuRows() {
     else cmsConnection = "Disconnected";
   }
 
-  let playerVersion = "1.0.0";
+  let playerVersion = "1.1.1";
   try {
     playerVersion = buildDeviceHandshake().playerVersion || playerVersion;
   } catch (_) {}
@@ -3681,6 +3681,12 @@ function getDeviceInfo() {
       || null,
     firmware: window.webapis?.productinfo?.getFirmware?.() || null,
     serialNumber: window.webapis?.systemcontrol?.getSerialNumber?.() || null,
+    orientation: (() => {
+      const saved = localStorage.getItem(ORIENTATION_KEY);
+      return saved === "landscape" || saved === "portrait-right" || saved === "portrait-left"
+        ? saved
+        : "landscape";
+    })(),
   } }
   catch(err){
      return {

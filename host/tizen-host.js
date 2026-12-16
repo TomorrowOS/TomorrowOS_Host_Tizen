@@ -18,18 +18,49 @@
     try {
       const value = Number(root.tizen?.systeminfo?.getDeviceUptime?.());
       if (Number.isFinite(value) && value >= 0) uptimeSec = value;
-    } catch { /* uptime is optional */ }
+    } catch (err) {
+      console.warn("[TomorrowOS] Failed to read uptimeSec:", err?.message || err);
+    }
     let deviceId = null;
     let model = null;
     let realModel = null;
     let firmware = null;
     let serialNumber = null;
-    try { deviceId = root.webapis?.productinfo?.getDuid?.() || null; } catch { /* ignore */ }
-    try { model = root.webapis?.productinfo?.getModel?.() || null; } catch { /* ignore */ }
+    let orientation = "landscape";
+    try {
+      deviceId = root.webapis?.productinfo?.getDuid?.() || null;
+    } catch (err) {
+      console.warn("[TomorrowOS] Failed to read deviceId:", err?.message || err);
+    }
+    try {
+      model = root.webapis?.productinfo?.getModel?.() || null;
+    } catch (err) {
+      console.warn("[TomorrowOS] Failed to read model:", err?.message || err);
+    }
     // Full factory model (e.g. LH50QMCE...). Kept separate so the pairing name stays the short model.
-    try { realModel = root.webapis?.productinfo?.getRealModel?.() || null; } catch { /* ignore */ }
-    try { firmware = root.webapis?.productinfo?.getFirmware?.() || null; } catch { /* ignore */ }
-    try { serialNumber = root.webapis?.systemcontrol?.getSerialNumber?.() || null; } catch { /* ignore */ }
+    try {
+      realModel = root.webapis?.productinfo?.getRealModel?.() || null;
+    } catch (err) {
+      console.warn("[TomorrowOS] Failed to read realModel:", err?.message || err);
+    }
+    try {
+      firmware = root.webapis?.productinfo?.getFirmware?.() || null;
+    } catch (err) {
+      console.warn("[TomorrowOS] Failed to read firmware:", err?.message || err);
+    }
+    try {
+      serialNumber = root.webapis?.systemcontrol?.getSerialNumber?.() || null;
+    } catch (err) {
+      console.warn("[TomorrowOS] Failed to read serialNumber:", err?.message || err);
+    }
+    try {
+      const saved = root.localStorage?.getItem?.("tomorrowos.orientation");
+      if (saved === "landscape" || saved === "portrait-right" || saved === "portrait-left") {
+        orientation = saved;
+      }
+    } catch (err) {
+      console.warn("[TomorrowOS] Failed to read orientation from localStorage:", err?.message || err);
+    }
     return {
       uptimeSec,
       deviceId,
@@ -37,6 +68,7 @@
       realModel,
       firmware,
       serialNumber,
+      orientation,
       platform: "tizen",
       system: "Tizen"
     };

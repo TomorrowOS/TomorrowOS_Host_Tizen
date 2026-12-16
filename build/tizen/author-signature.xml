@@ -9,8 +9,8 @@ cPl/Jc/1JQ==</DigestValue>
 </Reference>
 <Reference URI="builtin%2Fmain.js">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>sRyr0Pgs82B7lRzfRiC2ENreoUudC4arEjMLg29X3ULuOjn6nqG3d+JWKGKtdAfoddMDhRWdN6Ie
-Ik0chO2Jqg==</DigestValue>
+<DigestValue>QtLVnNHIeqB0cSOpx307HamNjJT1LKJYEwj1mRfx7eEqnrW+wb8AeFnpwymH6O2r5udCbX2vtbj5
+o1mabZptDw==</DigestValue>
 </Reference>
 <Reference URI="builtin%2Fquiet-state-bind.js">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
@@ -34,8 +34,8 @@ Q1AP35XQHA==</DigestValue>
 </Reference>
 <Reference URI="config.xml">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>hs9YNcec+jwn8amBK6LlyqrCKfbTS3kDHHbTZYmQjYGAL2R+qA+huAqF+VItc+Rd8WKshsnHEm1l
-qbJlA7M6wQ==</DigestValue>
+<DigestValue>+liWNFjhj+DeHhXz8SwIzZfcKQbfSoRd1ckavGIr8G9yhqdXWnF/lT29CLWAuKdx28ZIy6l4Bunj
+oj/yZs6DHg==</DigestValue>
 </Reference>
 <Reference URI="host-config.js">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
@@ -44,8 +44,8 @@ fOIzR1unUg==</DigestValue>
 </Reference>
 <Reference URI="host%2Fdevice-capabilities.js">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>c1DOItFcf1IEauMRfVSeKrk9cHyX++g5m6fWQgVeQmPZn827OZBrDeit8inkwGejmW12YJ3t/QXl
-Bm4YuE8OEQ==</DigestValue>
+<DigestValue>kxmlH56hC4FnAznVOxOf2kW9G92iPCRfbvgv4sCBcaRucgALTFhhz00bFm5ZRU52as67GRwr4EJM
+nsoM9arRzg==</DigestValue>
 </Reference>
 <Reference URI="host%2Fguest-services.js">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
@@ -69,8 +69,8 @@ L4/0+gHD/Q==</DigestValue>
 </Reference>
 <Reference URI="host%2Ftizen-host.js">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>ZWX/m6wxnhvyUh9W28fv4IOWYz3P5MWdlrY4sssPJWZtfG06QS8GRbm7YkzmogpcgWGmUhmb7DME
-HUK/MtnRtA==</DigestValue>
+<DigestValue>FeFpg4h7FS9RuepMRx05bBT/5kuoiiAOnALIP1QuTTGyxgRl1Nwa7PF1ILWk5hfgZlYmsPWpi63W
+l2YZQfeHNg==</DigestValue>
 </Reference>
 <Reference URI="index.html">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
@@ -79,13 +79,13 @@ uVnqNz9TJg==</DigestValue>
 </Reference>
 <Reference URI="manifest.json">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>0WKzFqCEQOZxYzIo/RIYGLwAGq/MgjcRlChODTD4K//zIpdbR7iCZ895dM9wgNh8EyxJqQpnzsTp
-QgFHATXe+g==</DigestValue>
+<DigestValue>lIYw0R9f/VW0yLzrbP14b4J0JYmFdDXBNnckw5xLs+jwC+T9SX8Vo1XWi3RKf3OKH5pu9IBcRWoz
+wTRexAUkEQ==</DigestValue>
 </Reference>
 <Reference URI="runtime-config.js">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>2E629iPKr5q7uL3DCx66mC1VFJ6PCK/6lLPS8dCVe+erir7fjS1pWajpNy3qIrA1CxMZrnTEKBtZ
-lw6cS70Ygg==</DigestValue>
+<DigestValue>/Ronphy5dE/OdKaUz6O/UL048YG2GGSt96vnZJtZj85Ouc7IaS6d+kiCd801vmCdHTZld/c8Mwbn
+udZFq6veJg==</DigestValue>
 </Reference>
 <Reference URI="runtime%2F.gitignore">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
@@ -99,8 +99,8 @@ f+900ODqXA==</DigestValue>
 </Reference>
 <Reference URI="runtime%2Fcms-commands.js">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>2I9uPuMkgg2BukjIVMv8e5yPYHd6wpxFX9vyrcpJzCsWXnpT46W0ZkO/Hc0XG8WLkTz9ZdcoRgxE
-LK3lIWWgMQ==</DigestValue>
+<DigestValue>X4qeZRb/oJveP6tjT/l2bW3GC5XVNzf6TVvWPdiW1fS/Cc5aQ2up3h9takCcWr6ytV+P+bfZNNb+
+JReFIxt/2g==</DigestValue>
 </Reference>
 <Reference URI="runtime%2Fmanifest.js">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
@@ -114,8 +114,8 @@ cpgyJjYqCg==</DigestValue>
 </Reference>
 <Reference URI="runtime%2Fplatform-bridge.js">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>helaK1tS8p69DX24gYKi1WjkyEjnhdzK8ayaO36sfvNAZSpfZyx/Er3CdFnRvOAITBth9wvaUtaM
-j6dnH04pag==</DigestValue>
+<DigestValue>5CqW0zHK/sRc2anpw8vtXEJ69mUguNfmRZCIP+abfY2IOuEatc1LvFnTPmYVSth+0Hj/jWp5LswP
+275jV4E51g==</DigestValue>
 </Reference>
 <Reference URI="runtime%2Fshell.css">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
@@ -149,8 +149,8 @@ t5SViZBeIg==</DigestValue>
 </Reference>
 <Reference URI="sssp_config.xml">
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>qn0ONv0348q98BcV78apFyhlAhDEzeLN4EWtVu+wcw53/8tSDHNyd/byN1uKvZQGx4JefhqXNSY6
-nqhc7a7ktg==</DigestValue>
+<DigestValue>xwsaha5i+bqhmzjTcRYNICqql2iwr31NQJpPIIKTDwVUDpyeSy2NrRDESlyxt1HqtJ1/aJGRSn0M
+UX0VDNAkAA==</DigestValue>
 </Reference>
 <Reference URI="#prop">
 <Transforms>
@@ -162,11 +162,11 @@ QY10fG1EWQ==</DigestValue>
 </Reference>
 </SignedInfo>
 <SignatureValue>
-U4ob9TINPsEnAJ5o3a8RtV8P62Ato3Msv0cYDkqESojgGXRUP3IBZCbKUcIiF1+FzF43GNxoupXe
-T12SDJOXl24RgJTC5BqN3Bry4BODF3BbvAdyT0VXVEMCTs4Bj1UkopL+WqNWfP9f8271F+3gbQok
-gHNHT4V0zBumclbLEXpWsFqGp1HbY8fe/rLB6Ffu8s4Ub1fE6bq5TLE0B+roBDTS2DVtmAe8oYd6
-Qa4ZAZ+45nD7X0xAcZub2QoOWarjHlFiLnrxldDz8hSQlCOIxsSmV2WNHPv/e/Lf4PGbrLv8DemI
-qFiRqJ4dPUpjZsDqZd5M6NTDF9Mkf4ot0HbdDw==
+jVavt+/q3fAqmdo32g27Kmo6PxP85Qy5Y69SfFF5Q7jwiCIVB5WRnipodvJttwty2zgK93bnSprU
++x95kX/WdmfanXqNuDcPe9aZVs5K6WOCOlS/PFdFT6dwuAZP16LChG8KP6VMLr+F15vsDj0zPXS+
+h+ytYJweTDrk0ksX8I80bdcIzfyvmKG/J0p15TRkfjh7e5DZvubIwlQlWOUzXdxTiHDdfD6i3C2v
+dc+xLAkpD4JWcoqMBJmhud5UodO4g/8W1tB7J8UA26SjuA7EfOoMqfl+Q7D6sMVcrz5HM8E9VsIv
+jv754+k6LnA0F8Jt4FXh8NQYlVgOVM1WqFD6MQ==
 </SignatureValue>
 <KeyInfo>
 <X509Data>

@@ -220,6 +220,7 @@
         model: info.realModel || info.model || null,
         firmware: info.firmware || null,
         serialNumber: info.serialNumber || null,
+        orientation: info.orientation || null,
         platform: info.platform || "browser"
       };
     } catch (err) {

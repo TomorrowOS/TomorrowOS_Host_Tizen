@@ -278,6 +278,15 @@
     return { ok: true, state: "NONE" };
   }
 
+  // AVPlay only accepts open() from NONE or IDLE. A player left in any other
+  // state by an earlier clip is stopped first.
+  function ensureIdleForOpen(player) {
+    try {
+      const state = typeof player.getState === "function" ? player.getState() : null;
+      if (state && state !== "NONE" && state !== "IDLE") player.stop();
+    } catch { /* ignore */ }
+  }
+
   function startPlayer(player, url, seekMs, rotationDeg) {
     return new Promise((resolve, reject) => {
       let settled = false;
@@ -292,6 +301,7 @@
         finish(reject, new Error("Video playback timed out"));
       }, 15000);
       try {
+        ensureIdleForOpen(player);
         player.open(url);
         applyPlayerDisplay(player, rotationDeg);
         player.setListener({
@@ -307,6 +317,9 @@
             if (seekMs > 0) {
               try { player.seekTo(seekMs); } catch { /* ignore */ }
             }
+            // Release the still frame held for the previous clip, so the new
+            // clip is the one drawn on the shared video plane.
+            try { player.setVideoStillMode("false"); } catch { /* ignore */ }
             player.play();
             finish(resolve, { ok: true, state: "PLAYING", url });
           } catch (err) {
@@ -348,11 +361,15 @@
       if (!dual.players[1]) dual.players[1] = store.getPlayer();
       const next = dual.enabled ? 1 - dual.active : 0;
       const previous = dual.enabled ? dual.players[dual.active] : null;
-      if (previous) {
+      if (previous && previous !== dual.players[next]) {
+        // Hold the last frame of the previous clip and stop it before the next
+        // clip opens, so the two players do not compete for the decoder and
+        // the shared video plane. It is stopped, not closed, so it can be reused.
+        try { previous.setListener({ onstreamcompleted: () => {}, onerror: () => {} }); } catch { /* ignore */ }
         try { previous.setVideoStillMode("true"); } catch { /* keep the last frame if supported */ }
+        try { previous.stop(); } catch { /* already stopped */ }
       }
       return startPlayer(dual.players[next], url, seekMs, rotationDeg).then((result) => {
-        if (previous && previous !== dual.players[next]) stopPlayer(previous);
         dual.active = next;
         dual.enabled = true;
         return result;
