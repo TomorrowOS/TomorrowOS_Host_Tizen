@@ -59,6 +59,8 @@
     }
 
     input.value = options.initialUrl || "";
+    // Placeholder only: an example format hint, never a default value.
+    input.placeholder = "https://example.com/demo-app";
     let mode = "letters";
     let keyboardOpen = false;
     let row = 0;

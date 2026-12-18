@@ -4,7 +4,7 @@
 // the loader, manifest client, or update manager.
 window.TOMORROWOS_RUNTIME_CONFIG = {
   shellName: "TomorrowOS",
-  runtimeVersion: "1.2.6",
+  runtimeVersion: "1.2.7",
   appSourceUrl: "",
   lockAppSource: false
 };

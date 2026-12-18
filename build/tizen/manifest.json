@@ -1,7 +1,7 @@
 {
   "appId": "runtime",
   "name": "TomorrowOS Runtime",
-  "version": "1.2.6",
+  "version": "1.2.7",
   "packageUrl": "runtime.zip",
   "entry": "index.html",
   "hostApi": "1"

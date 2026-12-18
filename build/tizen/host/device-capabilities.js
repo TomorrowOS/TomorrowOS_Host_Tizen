@@ -290,10 +290,16 @@
   function startPlayer(player, url, seekMs, rotationDeg) {
     return new Promise((resolve, reject) => {
       let settled = false;
+      let playStarted = false;
+      let firstFrameTimer = null;
       const finish = (fn, value) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
+        if (firstFrameTimer) {
+          clearTimeout(firstFrameTimer);
+          firstFrameTimer = null;
+        }
         fn(value);
       };
       const timer = setTimeout(() => {
@@ -305,7 +311,16 @@
         player.open(url);
         applyPlayerDisplay(player, rotationDeg);
         player.setListener({
-          onstreamcompleted: () => emitPlayback({ type: "ended", url }),
+          oncurrentplaytime: (currentTime) => {
+            if (!playStarted || settled) return;
+            if (Number(currentTime) > 0) {
+              finish(resolve, { ok: true, state: "PLAYING", url });
+            }
+          },
+          onstreamcompleted: () => {
+            if (!settled) finish(resolve, { ok: true, state: "PLAYING", url });
+            emitPlayback({ type: "ended", url });
+          },
           onerror: (err) => {
             stopPlayer(player);
             emitPlayback({ type: "error", url, message: String(err || "Video playback failed") });
@@ -320,8 +335,14 @@
             // Release the still frame held for the previous clip, so the new
             // clip is the one drawn on the shared video plane.
             try { player.setVideoStillMode("false"); } catch { /* ignore */ }
+            playStarted = true;
             player.play();
-            finish(resolve, { ok: true, state: "PLAYING", url });
+            // Wait for AVPlay to actually advance (first frame on the video
+            // plane) before resolving so the app does not hide an image layer
+            // too early and expose a black video plane. Fallback after 500ms.
+            firstFrameTimer = setTimeout(() => {
+              finish(resolve, { ok: true, state: "PLAYING", url });
+            }, 500);
           } catch (err) {
             stopPlayer(player);
             finish(reject, err);

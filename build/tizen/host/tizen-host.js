@@ -111,6 +111,7 @@
       return () => keyListeners.delete(listener);
     },
     createAppPlatform() { return RT.createTizenPlatform(); },
+    builtinFiles: RT.builtinFiles,
     openBuiltin() { root.location.replace("builtin/index.html"); }
   };
 })(window);

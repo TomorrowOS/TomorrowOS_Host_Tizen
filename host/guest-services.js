@@ -339,6 +339,280 @@
     return { registered };
   }
 
+  // Built-in application file services. Scoped to `downloads/tomorrowos` and
+  // never exposed to third-party apps through the runtime bridge.
+  const BUILTIN_ROOT = "downloads/tomorrowos";
+  let builtinDownloadChain = Promise.resolve();
+  const activeBuiltinDownloadIds = new Set();
+
+  function safeBuiltinPath(input) {
+    const raw = String(input || "").trim().replace(/\\/g, "/");
+    if (!raw || raw.includes("..")) throw new Error("Builtin file path is not allowed");
+    const relative = raw.replace(/^\/+/, "");
+    const full = relative.startsWith(`${BUILTIN_ROOT}/`) || relative === BUILTIN_ROOT
+      ? relative
+      : `${BUILTIN_ROOT}/${relative}`;
+    if (full !== BUILTIN_ROOT && !full.startsWith(`${BUILTIN_ROOT}/`)) {
+      throw new Error("Builtin file path is not allowed");
+    }
+    return full;
+  }
+
+  function builtinPathFromInput(input) {
+    let raw = String(input || "").trim();
+    if (/^file:/i.test(raw)) {
+      try {
+        raw = decodeURIComponent(new URL(raw).pathname);
+      } catch {
+        raw = raw.replace(/^file:\/+/i, "/");
+      }
+    }
+    raw = raw.replace(/\\/g, "/");
+    const marker = "/tomorrowos";
+    const index = raw.toLowerCase().indexOf(marker);
+    if (index >= 0 && !raw.toLowerCase().startsWith(BUILTIN_ROOT)) {
+      raw = `${BUILTIN_ROOT}${raw.slice(index + marker.length)}`;
+    }
+    return safeBuiltinPath(raw.replace(/\/+$/, "") || BUILTIN_ROOT);
+  }
+
+  function toPlayableBuiltinUri(localPath) {
+    const value = String(localPath || "");
+    if (/^(file|https?|blob|data):/i.test(value)) return value;
+    if (value.startsWith("/")) return `file://${value}`;
+    return value;
+  }
+
+  async function builtinExists(path) {
+    if (typeof path !== "string" || !path.trim()) return false;
+    if (!tizenApi()?.filesystem?.resolve) return true;
+    try {
+      await resolveEntry(path, "r");
+      return true;
+    } catch {
+      try {
+        await resolveEntry(builtinPathFromInput(path), "r");
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  }
+
+  async function builtinStat(path) {
+    const resolveAny = async () => {
+      try { return await resolveEntry(path, "r"); } catch { /* try virtual path */ }
+      return resolveEntry(builtinPathFromInput(path), "r");
+    };
+    try {
+      const entry = await resolveAny();
+      const fileUrl = typeof entry?.toURI === "function"
+        ? entry.toURI()
+        : toPlayableBuiltinUri(entry?.fullPath || path);
+      return {
+        exists: true,
+        isDirectory: entry?.isDirectory === true,
+        size: Number(entry?.fileSize) || 0,
+        fullPath: entry?.fullPath || path,
+        fileUrl
+      };
+    } catch {
+      return { exists: false, isDirectory: false, size: 0, fullPath: null, fileUrl: null };
+    }
+  }
+
+  function builtinReadMagicHex(path, byteCount) {
+    return new Promise((resolve) => {
+      const api = tizenApi();
+      if (!api?.filesystem?.resolve) {
+        resolve(null);
+        return;
+      }
+      const openAndRead = (entry) => {
+        if (!entry || entry.isDirectory) return resolve(null);
+        try {
+          entry.openStream(
+            "r",
+            (stream) => {
+              try {
+                const size = Math.min(byteCount || 16, Number(entry.fileSize) || (byteCount || 16));
+                const dataBase64 = stream.readBase64(size);
+                stream.close();
+                const binary = atob(String(dataBase64 || ""));
+                let hex = "";
+                for (let i = 0; i < binary.length; i += 1) {
+                  hex += binary.charCodeAt(i).toString(16).padStart(2, "0") + " ";
+                }
+                resolve(hex.trim() || null);
+              } catch {
+                try { stream.close(); } catch { /* ignore */ }
+                resolve(null);
+              }
+            },
+            () => resolve(null),
+            "UTF-8"
+          );
+        } catch {
+          resolve(null);
+        }
+      };
+      resolveEntry(path, "r").then(openAndRead).catch(() => {
+        resolveEntry(builtinPathFromInput(path), "r").then(openAndRead).catch(() => resolve(null));
+      });
+    });
+  }
+
+  function builtinFindFile(rootPath, fileName, maxDepth) {
+    const api = tizenApi();
+    if (!api?.filesystem?.resolve) return Promise.resolve(null);
+    const safeRoot = safeBuiltinPath(rootPath);
+    function walk(path, depthLeft) {
+      return new Promise((resolve) => {
+        api.filesystem.resolve(
+          path,
+          (entry) => {
+            if (!entry || !entry.isDirectory || depthLeft < 0) return resolve(null);
+            entry.listFiles(
+              async (children) => {
+                for (let i = 0; i < children.length; i += 1) {
+                  const child = children[i];
+                  if (child && !child.isDirectory && child.name === fileName) {
+                    return resolve(child.fullPath || null);
+                  }
+                }
+                for (let i = 0; i < children.length; i += 1) {
+                  const child = children[i];
+                  if (!child?.isDirectory) continue;
+                  const found = await walk(child.fullPath, depthLeft - 1);
+                  if (found) return resolve(found);
+                }
+                return resolve(null);
+              },
+              () => resolve(null)
+            );
+          },
+          () => resolve(null),
+          "r"
+        );
+      });
+    }
+    return walk(safeRoot, Number.isFinite(maxDepth) ? maxDepth : 4);
+  }
+
+  async function builtinToUrl(path) {
+    if (typeof path !== "string" || !path.trim()) return path;
+    if (!tizenApi()?.filesystem?.resolve) return toPlayableBuiltinUri(path);
+    try {
+      return await toFileUrl(path);
+    } catch {
+      return toPlayableBuiltinUri(path);
+    }
+  }
+
+  function builtinDownload(args, onProgress) {
+    const url = typeof args?.url === "string" ? args.url.trim() : "";
+    if (!/^https?:\/\//i.test(url)) return Promise.reject(new Error("Download URL must be http(s)"));
+    const api = tizenApi();
+    if (!api?.download?.start || !api.DownloadRequest) {
+      return Promise.reject(new Error("Download is not available on this device"));
+    }
+    const destination = safeBuiltinPath(args?.destination || `${BUILTIN_ROOT}/staging`);
+    const fileName = cleanSegment(args?.fileName) || fileNameFromUrl(url);
+    const run = builtinDownloadChain.then(() => ensureDir(destination).then(() => new Promise((resolve, reject) => {
+      let downloadId = null;
+      try {
+        const request = new api.DownloadRequest(url, destination, fileName);
+        downloadId = api.download.start(request, {
+          onprogress(id, receivedSize, totalSize) {
+            if (typeof onProgress === "function") onProgress(receivedSize, totalSize);
+          },
+          oncompleted(id, fullPath) {
+            activeBuiltinDownloadIds.delete(id);
+            resolve(fullPath);
+          },
+          onfailed(id, error) {
+            activeBuiltinDownloadIds.delete(id);
+            reject(new Error(`${error?.name || "DownloadError"}: ${error?.message || "Download failed"}`));
+          },
+          oncanceled(id) {
+            activeBuiltinDownloadIds.delete(id);
+            reject(new Error("Download canceled"));
+          },
+          onpaused() {}
+        });
+        activeBuiltinDownloadIds.add(downloadId);
+      } catch (err) {
+        if (downloadId != null) activeBuiltinDownloadIds.delete(downloadId);
+        reject(err);
+      }
+    })));
+    builtinDownloadChain = run.catch(() => {});
+    return run;
+  }
+
+  function builtinCancelDownload() {
+    const api = tizenApi();
+    if (!api?.download?.cancel) return;
+    Array.from(activeBuiltinDownloadIds).forEach((id) => {
+      try { api.download.cancel(id); } catch { /* ignore */ }
+      activeBuiltinDownloadIds.delete(id);
+    });
+    builtinDownloadChain = Promise.resolve();
+  }
+
+  async function builtinExtract(archivePath, targetDir) {
+    const api = tizenApi();
+    if (!api?.archive?.open) {
+      throw new Error("Archive API is not available on this device");
+    }
+    const safeTarget = safeBuiltinPath(targetDir);
+    await ensureDir(safeTarget);
+    return new Promise((resolve, reject) => {
+      try {
+        api.archive.open(
+          archivePath,
+          "r",
+          (archive) => {
+            try {
+              archive.extractAll(
+                safeTarget,
+                () => {
+                  try { archive.close(); } catch { /* ignore */ }
+                  resolve(safeTarget);
+                },
+                (err) => {
+                  try { archive.close(); } catch { /* ignore */ }
+                  reject(new Error(`Widget extract failed: ${err?.message || err?.name || err}`));
+                }
+              );
+            } catch (err) {
+              try { archive.close(); } catch { /* ignore */ }
+              reject(err);
+            }
+          },
+          (err) => reject(new Error(`Open widget archive failed: ${err?.message || err?.name || err}`))
+        );
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  RT.builtinFiles = {
+    mediaDir: `${BUILTIN_ROOT}/staging`,
+    widgetRoot: `${BUILTIN_ROOT}/current/widgets`,
+    ensureDir(path) { return ensureDir(safeBuiltinPath(path)); },
+    exists: builtinExists,
+    stat: builtinStat,
+    findFile: builtinFindFile,
+    toUrl: builtinToUrl,
+    toPlayableUri: toPlayableBuiltinUri,
+    download: builtinDownload,
+    cancelDownload: builtinCancelDownload,
+    extract: builtinExtract,
+    readMagicHex: builtinReadMagicHex
+  };
+
   RT.safeGuestPath = safeGuestPath;
   RT.guestPathFromInput = guestPathFromInput;
   RT.statGuestFile = statGuestFile;
