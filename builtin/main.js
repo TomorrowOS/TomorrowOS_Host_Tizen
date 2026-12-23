@@ -60,6 +60,18 @@ function closeCmsSocketForReconnect(socket, reason) {
 
 async function probeCmsHttpReachable() {
   if (!httpEndpoint) return false;
+
+  // Where the page's own requests are subject to CORS, the host makes them.
+  // A blocked request would look like a dead CMS and close a healthy socket.
+  const hostProbe = getHost()?.httpProbe;
+  if (typeof hostProbe === "function") {
+    try {
+      return !!(await hostProbe(`${httpEndpoint}/brand.json`));
+    } catch {
+      return false;
+    }
+  }
+
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), CMS_HTTP_PROBE_TIMEOUT_MS);
@@ -78,6 +90,18 @@ async function probeCmsHttpReachable() {
 async function probeCmsDeviceConnectedOnServer() {
   const deviceId = localStorage.getItem("pairedDeviceId");
   if (!deviceId || !httpEndpoint) return null;
+
+  const hostGetJson = getHost()?.httpGetJson;
+  if (typeof hostGetJson === "function") {
+    try {
+      const data = await hostGetJson(`${httpEndpoint}/devices`);
+      const devices = Array.isArray(data?.devices) ? data.devices : [];
+      const record = devices.find((entry) => entry.deviceId === deviceId);
+      return record ? !!record.connected : false;
+    } catch {
+      return null;
+    }
+  }
 
   try {
     const controller = new AbortController();
@@ -373,11 +397,57 @@ function setCmsEndpoints(wsUrl) {
   }
 }
 
+function getConfiguredObjectFit() {
+  const fit = String(window.TOMORROWOS_CONFIG?.contentFit || "").trim().toLowerCase();
+  if (fit === "contain") return "contain";
+  if (fit === "stretch" || fit === "fill") return "fill";
+  return "cover";
+}
+
 function getStoredCmsEndpoint() {
   try {
-    return localStorage.getItem(CMS_ENDPOINT_STORAGE_KEY) || "";
+    const saved = localStorage.getItem(CMS_ENDPOINT_STORAGE_KEY) || "";
+    if (saved) return saved;
   } catch {
-    return "";
+    /* ignore */
+  }
+  return normalizeCmsEndpointInput(window.TOMORROWOS_CONFIG?.cmsEndpoint) || "";
+}
+
+const APPLIED_BOOT_CONFIG_KEY = "tomorrowos.appliedBootConfig";
+
+/**
+ * Applies the settings an installer wrote to config.js. Hosts without that file
+ * are not affected. Each value is applied when it differs from the one applied
+ * last, so a new installation wins and later changes on the screen are kept.
+ */
+function applyInstallerConfig() {
+  const config = window.TOMORROWOS_CONFIG;
+  if (!config || typeof config !== "object") return;
+  try {
+    let applied = {};
+    try {
+      applied = JSON.parse(localStorage.getItem(APPLIED_BOOT_CONFIG_KEY) || "{}") || {};
+    } catch (_) {}
+
+    const cms = normalizeCmsEndpointInput(config.cmsEndpoint);
+    if (cms && cms !== applied.cmsEndpoint) {
+      persistCmsEndpoint(cms);
+      applied.cmsEndpoint = cms;
+    }
+
+    const orientation = config.orientation;
+    if (
+      ["landscape", "portrait-right", "portrait-left"].includes(orientation) &&
+      orientation !== applied.orientation
+    ) {
+      markIntroCompleted(orientation);
+      applied.orientation = orientation;
+    }
+
+    localStorage.setItem(APPLIED_BOOT_CONFIG_KEY, JSON.stringify(applied));
+  } catch (err) {
+    console.warn("[TomorrowOS] installer config could not be applied:", err);
   }
 }
 
@@ -2145,6 +2215,7 @@ function applyOnOffTimerNow(reason) {
   migrateLegacyOnOffTimerToHost();
   try {
     const result = host.restorePowerSchedule();
+    if (typeof result?.then === "function") result.catch(() => {});
     if (!result) {
       return { applied: false, muted: false, timer: null };
     }
@@ -2182,6 +2253,7 @@ function setOnOffTimerFromCms(timerInput) {
 
   if (clearRequested) {
     const result = host.setPowerSchedule({ clear: true });
+    if (typeof result?.then === "function") result.catch(() => {});
     return {
       onOffTimer: null,
       muted: Boolean(result?.muted),
@@ -2193,6 +2265,7 @@ function setOnOffTimerFromCms(timerInput) {
   const turnOnAt = String(timerInput?.turnOnAt || "").trim();
   const turnOffAt = String(timerInput?.turnOffAt || "").trim();
   const result = host.setPowerSchedule({ turnOnAt, turnOffAt });
+  if (typeof result?.then === "function") result.catch(() => {});
   return {
     onOffTimer: result?.onOffTimer || { turnOnAt, turnOffAt },
     muted: Boolean(result?.muted),
@@ -2855,12 +2928,12 @@ function buildDeviceHandshake() {
   const serialNumber = info.serialNumber || getDeviceSerialNumber() || deviceId;
   const bootUptimeSec = getPlayerBootUptimeSec();
   const platform = hostInfo.platform || "tizen";
-  const system = hostInfo.system || (platform === "android" ? "Android" : "Tizen");
+  const system = hostInfo.system || (platform === "android" ? "Android" : platform === "windows" ? "Windows" : "Tizen");
 
   return {
     platform,
     playerVersion: "1.2.0",
-    deviceName: model || (platform === "android" ? "Android Display" : "Samsung Display"),
+    deviceName: model || (platform === "android" ? "Android Display" : platform === "windows" ? "Windows Display" : "Samsung Display"),
     system,
     serialNumber,
     bootUptimeSec,
@@ -3317,6 +3390,11 @@ function connect() {
 async function loadBrand() {
   if (!httpEndpoint) return;
   try {
+    const hostGetJson = getHost()?.httpGetJson;
+    if (typeof hostGetJson === "function") {
+      applyBrandFromCms(await hostGetJson(`${httpEndpoint}/brand.json`));
+      return;
+    }
     const response = await fetch(`${httpEndpoint}/brand.json`);
     if (!response.ok) {
       console.error("[TomorrowOS] brand.json HTTP", response.status);
@@ -3515,6 +3593,7 @@ window.onload = function () {
   // Seed the app orientation from the current system orientation (silent — no
   // reload on initial load). Runtime changes are handled by the watcher.
   syncOrientationToSystem();
+  applyInstallerConfig();
   initSystemOrientationWatch();
 
   if (!isIntroCompleted()) {
@@ -3552,7 +3631,7 @@ function getDeviceInfo() {
 
 function getDeviceCapabilities() {
   const caps = getHostCapabilities();
-  const hasHostPlatform = caps.platform === "tizen" || caps.platform === "android";
+  const hasHostPlatform = caps.platform === "tizen" || caps.platform === "android" || caps.platform === "windows";
 
   if (hasHostPlatform) {
     return {
@@ -5268,7 +5347,7 @@ function mountImageInLayer(layerEl, url, options = {}) {
       img.style.height = "100%";
       img.style.maxWidth = "100%";
       img.style.maxHeight = "100%";
-      img.style.objectFit = "cover";
+      img.style.objectFit = getConfiguredObjectFit();
       img.style.display = "block";
 
       const finish = () => {
@@ -5528,7 +5607,7 @@ function mountHtmlVideoInLayer(layerEl, url, options = {}) {
     video.playsInline = true;
     video.style.width = "100%";
     video.style.height = "100%";
-    video.style.objectFit = "cover";
+    video.style.objectFit = getConfiguredObjectFit();
     video.style.backgroundColor = "#000";
 
     let settled = false;
